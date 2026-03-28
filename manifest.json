@@ -1,0 +1,7 @@
+{
+  "name": "Innate_Enchantments",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/binbinmods/InnateEnchantments",
+  "description": "A mod that makes all enchantments innate.",
+  "dependencies": ["BepInEx-BepInExPack_AcrossTheObelisk-5.4.23"]
+}
