@@ -4,7 +4,7 @@ schemaVersion = "1.0.0"
 [package]
 namespace = "Binbin"
 name = "Innate_Enchantments"
-versionNumber = "1.0.0"
+versionNumber = "1.1.0"
 description = "A mod that makes all enchantments innate."
 websiteUrl = "https://github.com/binbinmods/InnateEnchantments"
 containsNsfwContent = false

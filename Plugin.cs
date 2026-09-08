@@ -10,6 +10,7 @@ using BepInEx.Bootstrap;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Collections;
 // using static InnateEnchantments.EssentialsCompatibility;
 
 
@@ -50,7 +51,6 @@ namespace InnateEnchantments
         public static ConfigEntry<bool> EnableDebugging { get; set; }
         public static ConfigEntry<bool> ApplyToMonsterEnchantments { get; set; }
         public static ConfigEntry<bool> ApplyToNonSpecialEnchantments { get; set; }
-        // public static ConfigEntry<bool> EnablePerkChangeWhenever { get; set; }
 
         public static string PluginName;
         public static string PluginVersion;
@@ -75,9 +75,7 @@ namespace InnateEnchantments
             EnableDebugging = Config.Bind(new ConfigDefinition(modName, "EnableDebugging"), false, new ConfigDescription("Enables the debugging"));
             ApplyToMonsterEnchantments = Config.Bind(new ConfigDefinition(modName, "ApplyToMonsterEnchantments"), false, new ConfigDescription("Makes all monster enchantments innate as well."));
             ApplyToNonSpecialEnchantments = Config.Bind(new ConfigDefinition(modName, "ApplyToNonSpecialEnchantments"), false, new ConfigDescription("Makes non-special enchantments innate as well. This applies to modded enchantments."));
-            // EnablePerkChangeInTowns = Config.Bind(new ConfigDefinition(modName, "EnablePerkChangeInTowns"), true, new ConfigDescription("Enables you to change perks in any town."));
-            // DevMode = Config.Bind(new ConfigDefinition("DespairMode", "DevMode"), false, new ConfigDescription("Enables all of the things for testing."));
-            // apply patches, this functionally runs all the code for Harmony, running your mod
+
             PluginName = PluginInfo.PLUGIN_NAME;
             PluginVersion = PluginInfo.PLUGIN_VERSION;
             PluginGUID = PluginInfo.PLUGIN_GUID;
@@ -93,21 +91,27 @@ namespace InnateEnchantments
 
 
         // These are some functions to make debugging a tiny bit easier.
-        internal static void LogDebug(string msg)
+        internal static void LogDebug(string msg, [CallerMemberName] string caller = "")
         {
             if (EnableDebugging.Value)
             {
-                Log.LogDebug(debugBase + msg);
+                Log.LogDebug($"{debugBase}- {caller} - {msg}");
             }
-
         }
         internal static void LogInfo(string msg)
         {
             Log.LogInfo(debugBase + msg);
         }
-        internal static void LogError(string msg)
+        internal static void LogError(string msg, [CallerMemberName] string caller = "")
         {
-            Log.LogError(debugBase + msg);
+            Log.LogError($"{debugBase}- {caller} - {msg}");
+        }
+
+        public static IEnumerator RunAfter(IEnumerator original, Action action)
+        {
+            while (original.MoveNext())
+                yield return original.Current;
+            action();
         }
 
 

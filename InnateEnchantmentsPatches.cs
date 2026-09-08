@@ -16,6 +16,8 @@ using System.Xml.Serialization;
 using System.Text.RegularExpressions;
 using System.Reflection;
 using System.Diagnostics;
+using Cards;
+using System.Collections;
 // using Unity.TextMeshPro;
 
 // Make sure your namespace is the same everywhere
@@ -36,36 +38,75 @@ namespace InnateEnchantments
 
 
 
+
         [HarmonyPostfix]
-        [HarmonyPatch(typeof(Globals), "CreateGameContent")]
+        [HarmonyPatch(typeof(Globals), "CreateGameContentRoutine")]
+        public static void CreateGameContentRoutinePostfix(ref IEnumerator __result)
+        {
+            if (EnableMod.Value)
+            {
+                try
+                {
+                    // LogDebug("Running CreateGameContentPostfix after the original enumerator has finished");
+                    __result = RunAfter(__result, CreateGameContentPostfix);
+                    // LogDebug("CreateGameContentPostfix has been run");
+                }
+                catch (System.Exception e)
+                {
+                    LogError($"Error: {e.Message}");
+                    LogError($"Stack trace: {e.StackTrace}");
+                }
+            }
+            else
+            {
+                LogDebug("Mod is disabled. Returning.");
+            }
+        }
+
+
         public static void CreateGameContentPostfix()
         {
-            if (!EnableMod.Value)
+
+            LogDebug("Checking cards to make innate...");
+            Dictionary<string, CardRealtimeData> cards = Traverse.Create(Globals.Instance).Field("_Cards").GetValue<Dictionary<string, CardRealtimeData>>();
+            Dictionary<string, CardRealtimeData> cardsNew = new(cards);
+            Dictionary<string, CardDataNew> cardsSource = Traverse.Create(Globals.Instance).Field("_CardsSource").GetValue<Dictionary<string, CardDataNew>>();
+            Dictionary<string, CardDataNew> cardsSourceNew = new(cardsSource);
+
+            if (cards == null)
             {
+                LogError("Cards Dictionary is null");
                 return;
             }
-            Dictionary<string, CardData> cards = Traverse.Create(Globals.Instance).Field("_Cards").GetValue<Dictionary<string, CardData>>();
-            Dictionary<string, CardData> cardsNew = new(cards);
-            Dictionary<string, CardData> cardsSource = Traverse.Create(Globals.Instance).Field("_CardsSource").GetValue<Dictionary<string, CardData>>();
-            Dictionary<string, CardData> cardsSourceNew = new(cardsSource);
-            foreach (KeyValuePair<string, CardData> card in cards)
+            if (cardsSource == null)
+            {
+                LogError("CardsSource Dictionary is null");
+                return;
+            }
+
+            HashSet<string> cardsUpdated = new();
+
+            foreach (KeyValuePair<string, CardRealtimeData> card in cards)
             {
                 string cardName = card.Key;
-                CardData cardData = card.Value;
-                if (CardShouldBeInnate(card.Value))
+                CardRealtimeData cardData = card.Value;
+
+                if (CardShouldBeInnate(cardData))
                 {
-                    cardData.Innate = true;
+                    SetInnateFlag(cardData);
                     cardsNew[cardName] = cardData;
+                    if (!cardsUpdated.Contains(cardData.CardName)) LogDebug($"Card {cardData.CardName} has been updated. Innate is {cardData.HasFlag(CustomFlags.Innate)}.");
+                    cardsUpdated.Add(cardData.CardName);
                 }
             }
 
-            foreach (KeyValuePair<string, CardData> card in cardsSource)
+            foreach (KeyValuePair<string, CardDataNew> card in cardsSource)
             {
                 string cardName = card.Key;
-                CardData cardData = card.Value;
-                if (CardShouldBeInnate(card.Value))
+                CardDataNew cardData = card.Value;
+                if (CardShouldBeInnate(cardData))
                 {
-                    cardData.Innate = true;
+                    SetInnateFlag(cardData);
                     cardsSourceNew[cardName] = cardData;
                 }
             }
@@ -73,7 +114,10 @@ namespace InnateEnchantments
             Traverse.Create(Globals.Instance).Field("_Cards").SetValue(cardsNew);
             Traverse.Create(Globals.Instance).Field("_CardsSource").SetValue(cardsSourceNew);
 
+            LogDebug("Cards Dictionary has been updated");
+
         }
+
 
 
 
